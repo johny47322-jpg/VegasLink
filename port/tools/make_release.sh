@@ -49,7 +49,7 @@ cp "$FFSRC/COPYING.LGPLv2.1" "$stage/licenses/"
 cp "$HERE/third_party/ffmpeg/patches/xma-single-stream-no-hold.patch" "$stage/licenses/ffmpeg-xma-single-stream-no-hold.patch"
 cp "$HERE/tools/build_ffmpeg.sh" "$stage/licenses/ffmpeg-build.sh"
 cp "$FFMPEG/bin/avcodec-61.dll" "$FFMPEG/bin/avutil-59.dll" "$stage/"
-cp "$ROOT/THIRD-PARTY-NOTICES.md" "$stage/licenses/" 2>/dev/null || true
+cp "$ROOT/THIRD-PARTY-NOTICES.md" "$stage/licenses/" 2>/dev/null || cp "$ROOT/public/THIRD-PARTY-NOTICES.md" "$stage/licenses/"
 
 json_builds=""
 for flavor in v3 compat; do
