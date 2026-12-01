@@ -1,0 +1,32 @@
+diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
+index 5dab995..56aece1 100644
+--- a/XenonRecomp/recompiler.cpp
++++ b/XenonRecomp/recompiler.cpp
+@@ -2786,11 +2786,17 @@ void Recompiler::Recompile(const std::filesystem::path& headerFilePath)
+         SaveCurrentOutData("ppc_func_mapping.cpp");
+     }
+ 
++    // One file per 64 KB of address space (ppc_recomp.XXXX.cpp, the block's
++    // address bits 16..31), so adding or removing a function only changes the
++    // file of its block and builds stay incremental.
++    uint32_t block = UINT32_MAX;
+     for (size_t i = 0; i < functions.size(); i++)
+     {
+-        if ((i % 256) == 0)
++        if ((functions[i].base >> 16) != block)
+         {
+             SaveCurrentOutData();
++            block = functions[i].base >> 16;
++            cppFileIndex = block;
+             println("#include \"ppc_recomp_shared.h\"\n");
+         }
+ 
+@@ -2811,7 +2817,7 @@ void Recompiler::SaveCurrentOutData(const std::string_view& name)
+ 
+         if (name.empty())
+         {
+-            cppName = fmt::format("ppc_recomp.{}.cpp", cppFileIndex);
++            cppName = fmt::format("ppc_recomp.{:04X}.cpp", cppFileIndex);
+             ++cppFileIndex;
+         }
+ 

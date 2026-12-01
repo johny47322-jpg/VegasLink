@@ -1,0 +1,13 @@
+--- a/libavcodec/wmaprodec.c	2026-11-29 22:50:29.436167912 -0500
++++ b/libavcodec/wmaprodec.c	2026-11-29 23:11:27.014109579 -0500
+@@ -1923,7 +1923,9 @@
+             nb_samples = FFMIN(nb_samples, av_audio_fifo_size(s->samples[0][i]));
+         }
+ 
+-        if (!eof && avpkt->size)
++        /* (VegasLink: a single stream has nothing to keep in step with, so its samples go out at once -
++            the Xbox 360's XMA hardware has no such hold, and games pace their input on its output) */
++        if (!eof && avpkt->size && s->num_streams > 1)
+             nb_samples -= FFMIN(nb_samples, 4096);
+ 
+         /* copy samples from buffer to output if possible */

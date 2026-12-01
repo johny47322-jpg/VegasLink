@@ -1,0 +1,32 @@
+diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
+index 318050f..8637c8e 100644
+--- a/XenonRecomp/recompiler.cpp
++++ b/XenonRecomp/recompiler.cpp
+@@ -1280,7 +1280,7 @@ bool Recompiler::Recompile(
+         break;
+ 
+     case PPC_INST_MFTB:
+-        println("\t{}.u64 = __rdtsc();", r(insn.operands[0]));
++        println("\t{}.u64 = PPC_MFTB();", r(insn.operands[0]));
+         break;
+ 
+     case PPC_INST_MR:
+--- a/XenonUtils/ppc_context.h	2026-11-27 08:48:03.259870686 -0500
++++ b/XenonUtils/ppc_context.h	2026-11-27 08:48:03.261958391 -0500
+@@ -725,6 +725,16 @@
+ #define PPC_MTMSRD(ctx, v) ((ctx).msr = ((v) & 0x8020) | ((ctx).msr & ~0x8020))
+ #endif
+ 
++// mftb: the time base. With PPC_MSR_HOOK the host gives it at the 360's rate
++// (50 MHz); the host's TSC runs some 60 times faster, so the game's timings -
++// a loader's few milliseconds a frame - came out 60 times too short.
++#ifdef PPC_MSR_HOOK
++uint64_t ppc_mftb();
++#define PPC_MFTB() ppc_mftb()
++#else
++#define PPC_MFTB() __rdtsc()
++#endif
++
+ #if defined(__aarch64__) || defined(_M_ARM64)
+ inline uint64_t __rdtsc()
+ {

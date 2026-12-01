@@ -1,0 +1,36 @@
+diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
+index 318050f..94538dd 100644
+--- a/XenonRecomp/recompiler.cpp
++++ b/XenonRecomp/recompiler.cpp
+@@ -1312,7 +1312,7 @@ bool Recompiler::Recompile(
+ 
+     case PPC_INST_MTMSRD:
+         if (!config.skipMsr)
+-            println("\tctx.msr = ({}.u32 & 0x8020) | (ctx.msr & ~0x8020);", r(insn.operands[0]));
++            println("\tPPC_MTMSRD(ctx, {}.u32);", r(insn.operands[0]));
+         break;
+ 
+     case PPC_INST_MTXER:
+diff --git a/XenonUtils/ppc_context.h b/XenonUtils/ppc_context.h
+index 3ba2525..8749ef9 100644
+--- a/XenonUtils/ppc_context.h
++++ b/XenonUtils/ppc_context.h
+@@ -712,6 +712,18 @@ inline simde__m128i simde_mm_vsr(simde__m128i a, simde__m128i b)
+     return simde_mm_castps_si128(simde_mm_insert_ps(simde_mm_castsi128_ps(simde_mm_srl_epi64(a, b)), simde_mm_castsi128_ps(simde_mm_srl_epi64(simde_mm_srli_si128(a, 4), b)), 0x10));
+ }
+ 
++
++// mtmsrd: the external-interrupt enable bit (0x8000) and RI. With PPC_MSR_HOOK
++// the host sees the change (an interrupt must not run while a guest thread
++// has them off: the 360's kernel and D3D guard state shared with interrupt
++// handlers that way).
++#ifdef PPC_MSR_HOOK
++void ppc_mtmsrd(PPCContext& ctx, uint32_t v);
++#define PPC_MTMSRD(ctx, v) ppc_mtmsrd(ctx, v)
++#else
++#define PPC_MTMSRD(ctx, v) ((ctx).msr = ((v) & 0x8020) | ((ctx).msr & ~0x8020))
++#endif
++
+ #if defined(__aarch64__) || defined(_M_ARM64)
+ inline uint64_t __rdtsc()
+ {

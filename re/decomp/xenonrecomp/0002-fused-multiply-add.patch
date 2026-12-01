@@ -1,0 +1,56 @@
+diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
+index fa91527..ede40de 100644
+--- a/XenonRecomp/recompiler.cpp
++++ b/XenonRecomp/recompiler.cpp
+@@ -922,12 +942,12 @@ bool Recompiler::Recompile(
+ 
+     case PPC_INST_FMADD:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = {}.f64 * {}.f64 + {}.f64;", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = std::fma({}.f64, {}.f64, {}.f64);", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FMADDS:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = double(float({}.f64 * {}.f64 + {}.f64));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = double(std::fma(float({}.f64), float({}.f64), float({}.f64)));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FMR:
+@@ -937,12 +957,12 @@ bool Recompiler::Recompile(
+ 
+     case PPC_INST_FMSUB:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = {}.f64 * {}.f64 - {}.f64;", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = std::fma({}.f64, {}.f64, -{}.f64);", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FMSUBS:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = double(float({}.f64 * {}.f64 - {}.f64));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = double(std::fma(float({}.f64), float({}.f64), -float({}.f64)));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FMUL:
+@@ -967,17 +987,17 @@ bool Recompiler::Recompile(
+ 
+     case PPC_INST_FNMADDS:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = double(float(-({}.f64 * {}.f64 + {}.f64)));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = double(-std::fma(float({}.f64), float({}.f64), float({}.f64)));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FNMSUB:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = -({}.f64 * {}.f64 - {}.f64);", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = -std::fma({}.f64, {}.f64, -{}.f64);", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FNMSUBS:
+         printSetFlushMode(false);
+-        println("\t{}.f64 = double(float(-({}.f64 * {}.f64 - {}.f64)));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
++        println("\t{}.f64 = double(-std::fma(float({}.f64), float({}.f64), -float({}.f64)));", f(insn.operands[0]), f(insn.operands[1]), f(insn.operands[2]), f(insn.operands[3]));
+         break;
+ 
+     case PPC_INST_FRES:
+

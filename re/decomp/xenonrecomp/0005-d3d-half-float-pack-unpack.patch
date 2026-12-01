@@ -1,0 +1,86 @@
+diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
+index 56aece1..318050f 100644
+--- a/XenonRecomp/recompiler.cpp
++++ b/XenonRecomp/recompiler.cpp
+@@ -2034,6 +2034,25 @@ bool Recompiler::Recompile(
+             println("\t{}.u32[{}] = {}.u32;", v(insn.operands[0]), insn.operands[4], temp());
+             break;
+ 
++        case 3: // float16_2, packed into one word (VPACK_32): x in its high half, y in the low
++            if (insn.operands[3] != 1)
++            {
++                fmt::println("Unexpected float16_2 pack instruction at {:X}", base);
++                println("\t__builtin_debugtrap();");
++                break;
++            }
++            for (size_t i = 0; i < 2; i++)
++            {
++                // (the same conversion as float16_4 below: truncated, NaN and > 65504 to 0x7FFF)
++                const size_t src = 3 - i, dst = 2 * insn.operands[4] + 1 - i;
++                println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", temp(), v(insn.operands[1]), src);
++                println("\t{0}.u8[0] = ({1}.f32 != {1}.f32) || ({1}.f32 > 65504.0f) ? 0xFF : (({2}.u32[{3}]&0x7f800000)>>23);", vTemp(), temp(), v(insn.operands[1]), src);
++                println("\t{}.u16 = {}.u8[0] != 0xFF ? (({}.u32[{}]&0x7FE000)>>13) : 0x0;", temp(), vTemp(), v(insn.operands[1]), src);
++                println("\t{0}.u16[{1}] = {2}.u8[0] != 0xFF ? ({2}.u8[0] > 0x70 ? ((({2}.u8[0]-0x70)<<10)+{3}.u16) : (0x71-{2}.u8[0] > 31 ? 0x0 : ((0x400+{3}.u16)>>(0x71-{2}.u8[0])))) : 0x7FFF;", v(insn.operands[0]), dst, vTemp(), temp());
++                println("\t{}.u16[{}] |= (({}.u32[{}]&0x80000000)>>16);", v(insn.operands[0]), dst, v(insn.operands[1]), src);
++            }
++            break;
++
+         case 5: // float16_4
+             if (insn.operands[3] != 2 || insn.operands[4] > 2)
+                 fmt::println("Unexpected float16_4 pack instruction at {:X}", base);
+@@ -2232,6 +2251,20 @@ bool Recompiler::Recompile(
+             println("\t{} = {};", v(insn.operands[0]), vTemp());
+             break;
+ 
++        case 3: // 2 half floats (DXGI R16G16_FLOAT): x, y, 0, 1
++            println("\t{}.f32[3] = PPCHalfToFloat({}.u16[1]);", vTemp(), v(insn.operands[1]));
++            println("\t{}.f32[2] = PPCHalfToFloat({}.u16[0]);", vTemp(), v(insn.operands[1]));
++            println("\t{}.f32[1] = 0.0f;", vTemp());
++            println("\t{}.f32[0] = 1.0f;", vTemp());
++            println("\t{} = {};", v(insn.operands[0]), vTemp());
++            break;
++
++        case 5: // 4 half floats (DXGI R16G16B16A16_FLOAT)
++            for (size_t i = 0; i < 4; i++)
++                println("\t{}.f32[{}] = PPCHalfToFloat({}.u16[{}]);", vTemp(), i, v(insn.operands[1]), i);
++            println("\t{} = {};", v(insn.operands[0]), vTemp());
++            break;
++
+         default:
+             println("\t__builtin_debugtrap();");
+             break;
+diff --git a/XenonUtils/ppc_context.h b/XenonUtils/ppc_context.h
+index 31a86cd..3ba2525 100644
+--- a/XenonUtils/ppc_context.h
++++ b/XenonUtils/ppc_context.h
+@@ -301,6 +301,30 @@ struct PPCFPSCRRegister
+     }
+ };
+ 
++// vupkd3d128's half floats (IEEE binary16: denormals, infinities and NaNs)
++inline float PPCHalfToFloat(uint16_t h)
++{
++    uint32_t s = uint32_t(h & 0x8000) << 16, e = (h >> 10) & 0x1F, m = h & 0x3FF, f;
++    if (e == 0)
++    {
++        if (m == 0)
++            f = s;
++        else
++        {
++            e = 113;
++            while (!(m & 0x400)) { m <<= 1; e--; }
++            f = s | (e << 23) | ((m & 0x3FF) << 13);
++        }
++    }
++    else if (e == 31)
++        f = s | 0x7F800000 | (m << 13);
++    else
++        f = s | ((e + 112) << 23) | (m << 13);
++    float r;
++    memcpy(&r, &f, sizeof(r));
++    return r;
++}
++
+ struct alignas(0x40) PPCContext
+ {
+     PPCRegister r3;

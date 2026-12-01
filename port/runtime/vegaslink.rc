@@ -1,0 +1,3 @@
+// vegaslink.rc - VegasLink.exe's resources: the manifest (Windows' current controls for the setup window)
+#include <winuser.h>
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "vegaslink.manifest"

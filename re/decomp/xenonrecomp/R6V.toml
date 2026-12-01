@@ -1,0 +1,28 @@
+[main]
+file_path = "../private/default.xex"
+out_directory_path = "../ppc"
+switch_table_file_path = "R6V_switch_tables.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+restgprlr_14_address = 0x82F912D0
+savegprlr_14_address = 0x82F91280
+restfpr_14_address = 0x82F9211C
+savefpr_14_address = 0x82F920D0
+restvmx_14_address = 0x82F98F88
+savevmx_14_address = 0x82F98CF0
+restvmx_64_address = 0x82F9901C
+savevmx_64_address = 0x82F98D84
+longjmp_address = 0x82F95200
+setjmp_address = 0x82F95570
+
+invalid_instructions = [
+    { data = 0x00000000, size = 4 },
+]

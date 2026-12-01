@@ -1,0 +1,10 @@
+# build output
+/out/
+/port/out/
+/crossplay/build/
+/xbox360/plugin/build/
+# never: the game's files, or anything made from them
+*.xex
+*.xexp
+*.iso
+*.img
